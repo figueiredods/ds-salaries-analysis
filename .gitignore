@@ -16,3 +16,15 @@ ENV/
 # OS specific
 .DS_Store
 Thumbs.db
+# Testing / tooling
+.pytest_cache/
+.ruff_cache/
+
+# Private working files (never publish)
+prompts_e_respostas/
+diversos/
+checkpoint*.md
+CLAUDE.md
+AGENTS.md
+CV_*.md
+estrutura_*.md

@@ -7,6 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / 'data'
 IMAGES_DIR = BASE_DIR / 'images'
 SCRIPTS_DIR = BASE_DIR / 'scripts'
+README_PATH = BASE_DIR / 'README.md'
 
 # Data file paths
 SALARIES_CSV = DATA_DIR / 'ds_salaries.csv'
@@ -19,14 +20,25 @@ COUNTRY_CHART = IMAGES_DIR / 'country_salaries_chart.png'
 COMPANY_SIZE_CHART = IMAGES_DIR / 'company_size_chart.png'
 REMOTE_CHART = IMAGES_DIR / 'remote_chart.png'
 
-# Backward compatibility aliases
-DIR_DADOS = DATA_DIR
-DIR_IMAGENS = IMAGES_DIR
-DIR_SCRIPTS = SCRIPTS_DIR
-CSV_SALARIOS = SALARIES_CSV
-CSV_ISO = ISO_CSV
-GRAFICO_EXPERIENCIA = EXPERIENCE_CHART
-GRAFICO_OFFSHORE = OFFSHORE_CHART
-GRAFICO_PAISES = COUNTRY_CHART
-GRAFICO_TAMANHO_EMPRESA = COMPANY_SIZE_CHART
-GRAFICO_REMOTO = REMOTE_CHART
+# Analysis rules
+EMPLOYMENT_TYPE = 'FT'      # only full-time contracts have comparable annual salaries
+MIN_GROUP_SIZE = 5          # groups smaller than this are hidden from charts/tables
+
+# Category orders and labels
+EXPERIENCE_ORDER = ['EN', 'MI', 'SE', 'EX']
+EXPERIENCE_LABELS = {
+    'EN': 'EN (Entry-level)',
+    'MI': 'MI (Mid-level)',
+    'SE': 'SE (Senior)',
+    'EX': 'EX (Executive)',
+}
+COMPANY_SIZE_LABELS = {
+    'S': 'Small (<50)',
+    'M': 'Medium (50 - 250)',
+    'L': 'Large (>250)',
+}
+WORK_MODEL_LABELS = {
+    0: 'In-person',
+    50: 'Hybrid',
+    100: 'Remote',
+}
