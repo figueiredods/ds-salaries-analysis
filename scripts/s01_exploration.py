@@ -1,55 +1,53 @@
 # Imports
-import sys
-from pathlib import Path
-
-# Adjust path to locate config.py in the project root
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-
 import pandas as pd
+
 import config
+from scripts.data_loading import clean_salaries
 
-# 1. Load dataset
-df = pd.read_csv(config.CSV_SALARIOS, index_col=0)
 
-# 2. Display the first 5 rows
-print(" --- FIRST ROWS --- ")
-print(df.head())
+def main():
+    # 1. Load raw dataset and apply the cleaning rules
+    raw = pd.read_csv(config.SALARIES_CSV, index_col=0)
+    df, report = clean_salaries(raw)
 
-# 3. DataFrame Information and Statistics
-print("\n --- DATAFRAME INFO --- ")
-print(df.info())
+    # 2. Display the first 5 rows
+    print(" --- FIRST ROWS --- ")
+    print(raw.head())
 
-print("\n --- DATAFRAME STATISTICS --- ")
-print(df['salary_in_usd'].describe().map(lambda x: f'$ {x:,.2f}'))
+    # 3. DataFrame Information and Statistics
+    print("\n --- DATAFRAME INFO --- ")
+    raw.info()
 
-# 4. Number of distinct job titles in the DataFrame
-n_job_titles = df["job_title"].nunique()
+    print("\n --- DATA CLEANING REPORT --- ")
+    print(f"Raw rows                 : {report['raw_rows']:>4}")
+    print(f"Exact duplicates removed : {report['duplicates_removed']:>4}")
+    print(f"Non full-time removed    : {report['non_full_time_removed']:>4}  "
+          f"(types: {raw['employment_type'].value_counts().to_dict()})")
+    print(f"Clean rows               : {report['clean_rows']:>4}")
 
-# 5. List of distinct job titles and their counts
-job_title_counts = df["job_title"].value_counts()
+    print("\n --- SALARY STATISTICS (CLEAN DATA) --- ")
+    print(df['salary_in_usd'].describe().map(lambda x: f'$ {x:,.2f}'))
 
-print(f"\n --- TOTAL DISTINCT JOB TITLES: {n_job_titles} --- ")
+    # 4. Distinct job titles
+    job_title_counts = df["job_title"].value_counts()
+    print(f"\n --- TOTAL DISTINCT JOB TITLES: {df['job_title'].nunique()} --- ")
+    print("\n --- TOP 5 JOB TITLES (COUNT PER JOB) ---")
+    print(job_title_counts.head())
 
-print(f"\n --- TOP 5 JOB TITLES (COUNT PER JOB) ---")
-print(job_title_counts.head())
+    # 5. Global median and average salary in USD
+    print(f"\n --- GLOBAL MEDIAN SALARY (USD $): {df['salary_in_usd'].median():,.2f} ---")
+    print(f" --- GLOBAL AVERAGE SALARY (USD $): {df['salary_in_usd'].mean():,.2f} ---")
 
-# 6. Global average salary in USD
-global_avg_salary = df["salary_in_usd"].mean()
+    # 6. Median salary by year (data mixes 2020-2022, no inflation adjustment)
+    print("\n --- MEDIAN SALARY BY WORK YEAR --- ")
+    print(df.groupby('work_year')['salary_in_usd'].agg(['count', 'median']))
 
-print(f"\n --- GLOBAL AVERAGE SALARY (USD $): {global_avg_salary:,.2f} ---\n")
+    # 7. Highest and Lowest salary with their respective job titles
+    highest = df.loc[df['salary_in_usd'].idxmax()]
+    lowest = df.loc[df['salary_in_usd'].idxmin()]
+    print(f"\n --- HIGHEST SALARY (USD $): ${highest['salary_in_usd']:,.2f} | {highest['job_title']} ---")
+    print(f" --- LOWEST SALARY (USD $): ${lowest['salary_in_usd']:,.2f} | {lowest['job_title']} ---\n")
 
-# 7. Highest and Lowest salary with their respective job titles
-idx_max = df['salary_in_usd'].idxmax()  # Returns the index of the maximum value in 'salary_in_usd'
-idx_min = df['salary_in_usd'].idxmin()
 
-highest_salary = df.loc[idx_max, 'salary_in_usd']
-highest_salary_job = df.loc[idx_max, 'job_title']
-
-lowest_salary = df.loc[idx_min, 'salary_in_usd']
-lowest_salary_job = df.loc[idx_min, 'job_title']
-
-print(f"\n --- HIGHEST SALARY (USD $): ${highest_salary:,.2f} ---")
-print(f" --- JOB TITLE: {highest_salary_job} ---\n")
-
-print(f"\n --- LOWEST SALARY (USD $): ${lowest_salary:,.2f} ---")
-print(f" --- JOB TITLE: {lowest_salary_job} ---\n")
+if __name__ == "__main__":
+    main()

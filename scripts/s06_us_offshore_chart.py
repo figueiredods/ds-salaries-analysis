@@ -1,59 +1,56 @@
 # Imports
-import sys
-from pathlib import Path
-
-# Adjust path to locate config.py in the project root
-sys.path.append(str(Path(__file__).resolve().parent.parent))
+import matplotlib.pyplot as plt
+import numpy as np
 
 import config
-import matplotlib.pyplot as plt
+from scripts.data_loading import load_salaries
+from scripts.s04_geographic_analysis import prepare_geo, us_offshore_by_experience, us_offshore_summary
 
-# Import processed data from s04_geographic_analysis
-from scripts.s04_geographic_analysis import df_us_grouped
+COLORS = {'local': '#2b5c8f', 'offshore': '#e67e22'}
 
-# Define labels, values, and colors
-labels = ['USA (Local)', 'Offshore (Remote)']
-salaries = df_us_grouped.values
-colors = ['#2b5c8f', '#3670a3']
 
-# Create figure
-fig, ax = plt.subplots(figsize=(8, 5.5))
+def main():
+    df = prepare_geo(load_salaries())
+    overall = us_offshore_summary(df)
+    by_level = us_offshore_by_experience(df)
+    comparable = by_level[by_level['comparable']]
 
-# Configure bars
-bars = ax.bar(labels, salaries, color=colors, width=0.45)
+    # Groups: all levels (raw) + each comparable experience level
+    groups = ['All levels\n(raw)'] + [config.EXPERIENCE_LABELS[level] for level in comparable.index]
+    local = [overall['median'].iloc[0]] + list(comparable['median_local'])
+    offshore = [overall['median'].iloc[1]] + list(comparable['median_offshore'])
+    n_local = [int(overall['count'].iloc[0])] + list(comparable['count_local'])
+    n_offshore = [int(overall['count'].iloc[1])] + list(comparable['count_offshore'])
 
-# Add value annotations above bars
-for bar in bars:
-    height = bar.get_height()
-    ax.annotate(
-        f'${height:,.2f}',
-        xy=(bar.get_x() + bar.get_width() / 2.0, height),
-        xytext=(0, 5),
-        textcoords='offset points',
-        ha='center',
-        va='bottom',
-        fontsize=10,
-        fontweight='bold',
-        color='#1d3557'
-    )
+    x = np.arange(len(groups))
+    width = 0.38
+    fig, ax = plt.subplots(figsize=(9, 5.5))
+    for offset, values, counts, key, label in [(-width / 2, local, n_local, 'local', 'USA (Local)'),
+                                               (width / 2, offshore, n_offshore, 'offshore', 'Offshore')]:
+        bars = ax.bar(x + offset, values, width, label=label, color=COLORS[key])
+        ax.bar_label(bars, labels=[f'${v:,.0f}\nn = {n}' for v, n in zip(values, counts)],
+                     padding=3, fontsize=9, color='#1d3557')
 
-# Chart styling
-ax.set_title('Average Salary in US Companies: Local vs. Offshore', fontsize=12, fontweight='bold', pad=15, color='#1d3557')
-ax.set_xlabel('Employee Location', fontsize=11, fontweight='bold', labelpad=10)
-ax.set_ylabel('Average Salary (USD $)', fontsize=11, fontweight='bold', labelpad=10)
+    ax.set_title('Median Salary in US Companies: Local vs. Offshore', fontsize=12, fontweight='bold', pad=15,
+                 color='#1d3557')
+    ax.set_xticks(x)
+    ax.set_xticklabels(groups, fontsize=10)
+    ax.set_ylabel('Median Salary (USD $)', fontsize=11, fontweight='bold', labelpad=10)
+    ax.set_ylim(0, max(local + offshore) * 1.25)
+    ax.yaxis.set_major_formatter('${x:,.0f}')
+    ax.grid(axis='y', linestyle='--', alpha=0.5)
+    ax.set_axisbelow(True)
+    ax.legend(frameon=False)
+    for spine in ['top', 'right', 'left']:
+        ax.spines[spine].set_visible(False)
+    fig.text(0.01, -0.02, f"Experience levels where either group has n < {config.MIN_GROUP_SIZE} are omitted.",
+             fontsize=8, color='gray')
 
-ax.set_ylim(0, max(salaries) * 1.18)
-ax.yaxis.set_major_formatter('${x:,.0f}')
-ax.grid(axis='y', linestyle='--', alpha=0.5)
-ax.set_axisbelow(True)
+    plt.tight_layout()
+    plt.savefig(config.OFFSHORE_CHART, dpi=300, bbox_inches='tight')
+    plt.close()
+    print(f"\n✅ Chart saved successfully to: {config.OFFSHORE_CHART}\n")
 
-# Remove unnecessary spines
-for spine in ['top', 'right', 'left']:
-    ax.spines[spine].set_visible(False)
 
-# Save chart image and close plot
-plt.tight_layout()
-plt.savefig(config.GRAFICO_OFFSHORE, dpi=300, bbox_inches='tight')
-plt.close()
-
-print(f"\n✅ Chart saved successfully to: {config.GRAFICO_OFFSHORE}\n")
+if __name__ == '__main__':
+    main()

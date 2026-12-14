@@ -1,57 +1,50 @@
 # Imports
-import sys
-from pathlib import Path
-
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-
-import config
 import matplotlib.pyplot as plt
 import numpy as np
 
-# Import the 4 tables generated in script 09
-from scripts.s09_remote_inperson_analysis import tables_by_job
+import config
+from scripts.data_loading import load_salaries
+from scripts.s09_remote_inperson_analysis import MODEL_COLUMNS, tables_by_job
 
-# 2x2 Grid figure configuration
-fig, axes = plt.subplots(2, 2, figsize=(14, 10), sharey=True)
-flat_axes = axes.flatten()
+COLORS = {'In-person': '#2b5c8f', 'Hybrid': '#e67e22', 'Remote': '#2ca02c'}
+X_LABELS = ['Junior', 'Mid-level', 'Senior', 'Executive']
 
-# Simplified labels for the X-axis
-x_labels = ['Junior', 'Mid-level', 'Senior', 'Executive']
-x = np.arange(len(x_labels))
-width = 0.25
 
-colors = {'In-person': '#2b5c8f', 'Hybrid': '#e67e22', 'Remote': '#2ca02c'}
+def main():
+    tables = tables_by_job(load_salaries())
 
-# Loop to draw each of the 4 jobs in a quadrant
-for i, (job, table) in enumerate(tables_by_job.items()):
-    ax = flat_axes[i]
+    fig, axes = plt.subplots(2, 2, figsize=(14, 10), sharey=True)
+    x = np.arange(len(X_LABELS))
+    width = 0.25
 
-    # Bar offsets for In-person, Hybrid, and Remote
-    ax.bar(x - width, table['In-person'], width, label='In-person', color=colors['In-person'])
-    ax.bar(x, table['Hybrid'], width, label='Hybrid', color=colors['Hybrid'])
-    ax.bar(x + width, table['Remote'], width, label='Remote', color=colors['Remote'])
+    for ax, (job, job_tables) in zip(axes.flatten(), tables.items()):
+        medians, counts = job_tables['median'], job_tables['count']
+        for offset, model in zip((-width, 0, width), MODEL_COLUMNS):
+            bars = ax.bar(x + offset, medians[model].fillna(0), width, label=model, color=COLORS[model])
+            ax.bar_label(bars, labels=[f'n={n}' if n >= config.MIN_GROUP_SIZE else '' for n in counts[model]],
+                         padding=2, fontsize=7, color='#1d3557')
 
-    # Individual quadrant styling
-    ax.set_title(job, fontsize=12, fontweight='bold', color='#1d3557', pad=10)
-    ax.set_xticks(x)
-    ax.set_xticklabels(x_labels, fontsize=9, fontweight='bold')
-    ax.yaxis.set_major_formatter('${x:,.0f}')
-    ax.grid(axis='y', linestyle='--', alpha=0.5)
-    ax.set_axisbelow(True)
+        ax.set_title(f"{job} (n = {int(counts.values.sum())})", fontsize=12, fontweight='bold', color='#1d3557', pad=10)
+        ax.set_xticks(x)
+        ax.set_xticklabels(X_LABELS, fontsize=9, fontweight='bold')
+        ax.yaxis.set_major_formatter('${x:,.0f}')
+        ax.grid(axis='y', linestyle='--', alpha=0.5)
+        ax.set_axisbelow(True)
+        for spine in ['top', 'right', 'left']:
+            ax.spines[spine].set_visible(False)
 
-    for spine in ['top', 'right', 'left']:
-        ax.spines[spine].set_visible(False)
+    handles, labels = axes.flatten()[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc='upper center', bbox_to_anchor=(0.5, 0.98), ncol=3, fontsize=11, frameon=False)
+    fig.suptitle('Median Salary by Job Title, Experience Level & Work Model', fontsize=15, fontweight='bold',
+                 color='#1d3557', y=1.02)
+    fig.text(0.5, -0.01, f"Cells with fewer than {config.MIN_GROUP_SIZE} records are not shown.",
+             ha='center', fontsize=9, color='gray')
 
-# Single legend at the top of the figure
-handles, labels = flat_axes[0].get_legend_handles_labels()
-fig.legend(handles, labels, loc='upper center', bbox_to_anchor=(0.5, 0.98), ncol=3, fontsize=11, frameon=False)
+    plt.tight_layout()
+    plt.savefig(config.REMOTE_CHART, dpi=300, bbox_inches='tight')
+    plt.close()
+    print(f"\n✅ 2x2 Panel chart saved successfully to: {config.REMOTE_CHART}\n")
 
-# Main Title
-fig.suptitle('Average Salary by Job Title, Experience Level & Work Model', fontsize=15, fontweight='bold', color='#1d3557', y=1.02)
 
-# Save image
-plt.tight_layout()
-plt.savefig(config.GRAFICO_REMOTO, dpi=300, bbox_inches='tight')
-plt.close()
-
-print(f"\n✅ 2x2 Panel chart saved successfully to: {config.GRAFICO_REMOTO}\n")
+if __name__ == '__main__':
+    main()
